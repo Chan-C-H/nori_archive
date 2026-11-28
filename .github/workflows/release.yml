@@ -1,0 +1,57 @@
+# Builds Nori for macOS and Windows and attaches the installers to a GitHub release.
+# Runs when a version tag like v2.0.0 is pushed (or by hand from the Actions tab).
+name: Build Nori
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm install
+
+      - name: Check the JavaScript
+        run: |
+          node --check main.js
+          node --check overlay.js
+          node --check preload.js
+
+      - name: Smoke-test the Windows helper (compiles and reports windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','sensor-win.ps1','-SelfPid','0','-WantIcons','1' -RedirectStandardOutput out.txt -RedirectStandardError err.txt -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 8
+          Stop-Process -Id $p.Id -Force
+          Write-Host '--- output ---'; Get-Content out.txt -TotalCount 5
+          Write-Host '--- errors ---'; Get-Content err.txt -TotalCount 20
+          if (-not (Select-String -Path out.txt -Pattern '"w":' -Quiet)) { throw 'The Windows helper did not report any window list' }
+
+      - name: Smoke-test the macOS helper
+        if: runner.os == 'macOS'
+        run: |
+          (/usr/bin/osascript -l JavaScript sensor.js 0 0 > out.txt 2> err.txt &) ; sleep 6; pkill -f "sensor.js" || true
+          echo '--- output ---'; head -3 out.txt; echo '--- errors ---'; head -5 err.txt
+          grep -q '"w":' out.txt
+
+      - name: Build and publish installers
+        run: npx electron-builder --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

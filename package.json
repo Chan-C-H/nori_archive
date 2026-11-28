@@ -1,0 +1,102 @@
+{
+  "name": "nori-desktop",
+  "productName": "Nori",
+  "version": "2.0.0",
+  "description": "Nori, a pixel-grid black cat who lives on your desktop wallpaper, hops on your folders, follows your cursor and reminds you to take breaks and drink water. For macOS and Windows.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "app": "node -e \"require('fs').writeFileSync('project-path.txt', process.cwd())\" && bash install.sh",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "author": "Chan-C-H",
+  "license": "MIT",
+  "homepage": "https://github.com/Chan-C-H/nori",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Chan-C-H/nori.git"
+  },
+  "build": {
+    "appId": "com.nori.desktopcat",
+    "productName": "Nori",
+    "copyright": "Copyright \u00a9 2026 Chan-C-H",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "overlay.html",
+      "overlay.js",
+      "sensor.js",
+      "sensor-win.ps1",
+      "assets/**",
+      "package.json"
+    ],
+    "artifactName": "Nori-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.lifestyle",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "extendInfo": {
+        "LSUIElement": true,
+        "NSAppleEventsUsageDescription": "Nori uses this to see where your desktop icons are, so she can sit on them."
+      }
+    },
+    "dmg": {
+      "title": "Nori ${version}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Nori",
+      "artifactName": "Nori-Setup-${version}-${arch}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Chan-C-H",
+        "repo": "nori",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

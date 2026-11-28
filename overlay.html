@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>Nori</title>
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#2a1f2b,#f3ecf7);--paper:light-dark(#fffaf6,#24254a);--muted:light-dark(#7a6470,#b6aed0);--line:light-dark(#2a1f2b,#0c0c1e);--accent:#ff7a8a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;-webkit-user-select:none;user-select:none;font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Rounded",system-ui,sans-serif}
+#cat{position:absolute;left:0;top:0;image-rendering:pixelated;pointer-events:none;z-index:2}
+#shadow{position:absolute;left:0;top:0;height:7px;border-radius:50%;background:rgba(20,16,24,.25);pointer-events:none;z-index:1}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.bubble{position:absolute;z-index:4;pointer-events:none;font:600 14px/1.2 ui-monospace,Menlo,monospace;background:#fffaf6;color:#2a1f2b;border:2px solid #2a1f2b;padding:5px 10px;border-radius:6px;box-shadow:3px 3px 0 rgba(42,31,43,.25);white-space:nowrap;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s}
+.bubble.on{opacity:1;transform:none}
+.bubble::after{content:"";position:absolute;left:var(--tx,50%);bottom:-8px;width:10px;height:10px;background:#fffaf6;border:2px solid #2a1f2b;border-top:0;border-left:0;transform:translateX(-50%) rotate(45deg)}
+.card{position:absolute;z-index:5;width:300px;background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:14px 14px 12px;box-shadow:5px 5px 0 rgba(42,31,43,.28);display:none}
+.card.on{display:block;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.card h3{margin:0 0 4px;font:700 20px/1.15 ui-monospace,Menlo,monospace}
+.card p{margin:0 0 12px;color:var(--muted)}
+.card .big{font:700 42px/1 ui-monospace,Menlo,monospace;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.card .tip{color:var(--ink);font-weight:600;min-height:2.9em}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:700 14px/1 -apple-system,system-ui,sans-serif;min-height:38px;padding:0 13px;border-radius:8px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--accent);color:#2a1f2b;border-color:#2a1f2b}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn:hover{filter:brightness(1.05)}
+#glassbox{position:absolute;left:0;top:0;z-index:1;image-rendering:pixelated;cursor:pointer}
+#party{position:fixed;left:50%;top:50%;width:310px;height:400px;transform:translate(-50%,-46%) scale(.6);opacity:0;pointer-events:none;z-index:6;image-rendering:pixelated;transition:opacity .4s,transform .5s cubic-bezier(.3,1.5,.5,1)}
+#party.on{opacity:1;transform:translate(-50%,-46%) scale(1)}
+#partymsg{position:fixed;left:50%;top:calc(50% - 260px);transform:translateX(-50%);z-index:6;pointer-events:none;font:700 20px/1.2 ui-monospace,Menlo,monospace;background:#fffaf6;color:#2a1f2b;border:2px solid #2a1f2b;border-radius:8px;padding:8px 14px;box-shadow:4px 4px 0 rgba(42,31,43,.28);white-space:nowrap;opacity:0;transition:opacity .4s}
+#partymsg.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="shadow"></div>
+<canvas id="cat"></canvas>
+<canvas id="fx"></canvas>
+<canvas id="glassbox" aria-label="Glasses of water today"></canvas>
+<canvas id="party" aria-hidden="true"></canvas>
+<div id="partymsg">10 glasses today! Nori is so proud of you.</div>
+<div class="bubble" id="bubble"></div>
+<section class="card" id="card" role="dialog"></section>
+<script src="overlay.js"></script>
+</body>
+</html>
