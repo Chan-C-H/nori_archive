@@ -105,7 +105,7 @@ npm run dist:win     # build Windows installers into dist/ (on Windows)
 **Making a new release:** bump `"version"` in `package.json`, commit, then tag and push:
 
 ```bash
-git tag v2.0.1 && git push origin v2.0.1
+git tag v2.0.1 && git push origin v2.0.1   # or: GitHub → Actions → Build Nori → Run workflow
 ```
 
 GitHub Actions (`.github/workflows/release.yml`) then builds the Mac and Windows installers and attaches them to a new release on the Releases page automatically.

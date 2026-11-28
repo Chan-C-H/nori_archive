@@ -1,5 +1,6 @@
 # Builds Nori for macOS and Windows and attaches the installers to a GitHub release.
-# Runs when a version tag like v2.0.0 is pushed (or by hand from the Actions tab).
+# Runs by hand from the Actions tab (Run workflow), or when a version tag like v2.0.1 is pushed.
+# The release gets the version from package.json.
 name: Build Nori
 
 on:
@@ -11,7 +12,24 @@ permissions:
   contents: write
 
 jobs:
+  release:
+    # create the version tag and the release page first; the builds then add their installers to it
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "tag=v$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Create the release (if it doesn't exist yet)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "${{ steps.v.outputs.tag }}" >/dev/null 2>&1 || \
+          gh release create "${{ steps.v.outputs.tag }}" --target "$GITHUB_SHA" --title "Nori ${{ steps.v.outputs.tag }}" --notes-file docs/release-notes.md
+
   build:
+    needs: release
     strategy:
       fail-fast: false
       matrix:
@@ -51,7 +69,14 @@ jobs:
           echo '--- output ---'; head -3 out.txt; echo '--- errors ---'; head -5 err.txt
           grep -q '"w":' out.txt
 
-      - name: Build and publish installers
-        run: npx electron-builder --publish always
+      - name: Build the installers
+        run: npx electron-builder --publish never
+
+      - name: Add them to the release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls dist
+          gh release upload "${{ needs.release.outputs.tag }}" dist/*.dmg dist/*.zip dist/*.exe --clobber 2>/dev/null || \
+          gh release upload "${{ needs.release.outputs.tag }}" $(ls dist/*.dmg dist/*.zip dist/*.exe 2>/dev/null) --clobber
