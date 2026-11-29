@@ -1,0 +1,16 @@
+{
+  "name": "nori-tauri",
+  "productName": "Nori",
+  "version": "3.0.0",
+  "description": "Nori, a pixel-grid black cat who lives on your desktop wallpaper. Tauri version (small download).",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

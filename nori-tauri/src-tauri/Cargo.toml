@@ -1,0 +1,30 @@
+[package]
+name = "nori"
+version = "3.0.0"
+description = "Nori, a pixel-grid black cat who lives on your desktop wallpaper"
+authors = ["Chan-C-H"]
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "nori_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
+tauri-plugin-notification = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+serde_json = "1"
+
+# Small, fast release builds
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
