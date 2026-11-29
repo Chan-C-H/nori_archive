@@ -272,6 +272,7 @@ fn start_sensor_loop(app: &AppHandle) {
         return;
     }
     let app = app.clone();
+    let app2 = app.clone();
     thread::spawn(move || loop {
         if st(&app).lock().quitting {
             return;
@@ -310,7 +311,6 @@ fn start_sensor_loop(app: &AppHandle) {
         thread::sleep(Duration::from_millis(700));
     });
     // restart every 15 minutes so the long-running script never accumulates memory
-    let app2 = app.clone();
     thread::spawn(move || loop {
         thread::sleep(Duration::from_secs(15 * 60));
         restart_sensor(&app2);
