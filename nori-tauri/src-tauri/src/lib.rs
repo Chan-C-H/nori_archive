@@ -429,7 +429,7 @@ fn on_sensor(app: &AppHandle, line: &str) {
         }
     };
     if ask_ax && IS_MAC {
-        open_url("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility");
+        sys::ax_prompt();
     }
     if let Some(w) = world {
         send(app, "world", w);
@@ -443,15 +443,44 @@ mod sys {
     extern "C" {
         fn CGEventSourceSecondsSinceLastEventType(state: i32, event_type: u32) -> f64;
     }
+    use std::ffi::c_void;
     #[link(name = "ApplicationServices", kind = "framework")]
     extern "C" {
         fn AXIsProcessTrusted() -> u8;
+        fn AXIsProcessTrustedWithOptions(options: *const c_void) -> u8;
+        static kAXTrustedCheckOptionPrompt: *const c_void;
+    }
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        static kCFBooleanTrue: *const c_void;
+        static kCFTypeDictionaryKeyCallBacks: c_void;
+        static kCFTypeDictionaryValueCallBacks: c_void;
+        fn CFDictionaryCreate(alloc: *const c_void, keys: *const *const c_void, values: *const *const c_void,
+            n: isize, kcb: *const c_void, vcb: *const c_void) -> *const c_void;
+        fn CFRelease(p: *const c_void);
     }
     pub fn idle_seconds() -> f64 {
         unsafe { CGEventSourceSecondsSinceLastEventType(0, u32::MAX) }
     }
+    pub fn trusted() -> Option<bool> {
+        Some(unsafe { AXIsProcessTrusted() } != 0)
+    }
     pub fn ax_trusted() -> String {
-        (unsafe { AXIsProcessTrusted() } != 0).to_string()
+        trusted().map(|b| b.to_string()).unwrap_or("n/a".into())
+    }
+    // Asks macOS for Accessibility access the proper way: this adds Nori to the list in
+    // System Settings and shows the "Open System Settings" prompt.
+    pub fn ax_prompt() {
+        unsafe {
+            let keys = [kAXTrustedCheckOptionPrompt];
+            let vals = [kCFBooleanTrue];
+            let d = CFDictionaryCreate(std::ptr::null(), keys.as_ptr(), vals.as_ptr(), 1,
+                &kCFTypeDictionaryKeyCallBacks as *const c_void, &kCFTypeDictionaryValueCallBacks as *const c_void);
+            if !d.is_null() {
+                AXIsProcessTrustedWithOptions(d);
+                CFRelease(d);
+            }
+        }
     }
 }
 #[cfg(target_os = "windows")]
@@ -478,18 +507,26 @@ mod sys {
             GetTickCount().wrapping_sub(li.dw_time) as f64 / 1000.0
         }
     }
+    pub fn trusted() -> Option<bool> {
+        None
+    }
     pub fn ax_trusted() -> String {
         "n/a".into()
     }
+    pub fn ax_prompt() {}
 }
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 mod sys {
     pub fn idle_seconds() -> f64 {
         0.0
     }
+    pub fn trusted() -> Option<bool> {
+        None
+    }
     pub fn ax_trusted() -> String {
         "n/a".into()
     }
+    pub fn ax_prompt() {}
 }
 
 fn open_url(url: &str) {
@@ -696,6 +733,7 @@ fn on_menu(app: &AppHandle, ev: MenuEvent) {
             "iconsinfo" => {
                 let e = st(app).lock().icon_err.clone();
                 if e == "access" {
+                    sys::ax_prompt();
                     open_url("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility");
                 } else if e == "automation" {
                     open_url("x-apple.systempreferences:com.apple.preference.security?Privacy_Automation");
@@ -880,6 +918,7 @@ pub fn run() {
             thread::spawn(move || {
                 let mut last_disp = String::new();
                 let mut tick = 0u32;
+                let mut was_trusted = sys::trusted();
                 loop {
                     thread::sleep(Duration::from_millis(400));
                     tick += 1;
@@ -900,6 +939,14 @@ pub fn run() {
                     }
                     if tick % 5 == 0 { refresh_menu_text(&a); }
                     if tick % 13 == 0 { write_diag(&a); }
+                    if tick % 5 == 0 {
+                        let now = sys::trusted();
+                        if now == Some(true) && was_trusted == Some(false) {
+                            { let g = st(&a); let mut g = g.lock(); g.icon_err.clear(); g.icon_count = -1; g.ax_asked = false; }
+                            restart_sensor(&a);
+                        }
+                        was_trusted = now;
+                    }
                 }
             });
             start_sensor_loop(&h);
